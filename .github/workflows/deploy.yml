@@ -29,6 +29,15 @@ jobs:
 
       - run: npm run generate-audio
 
+      # Never publish a site without its data: a TTS outage once made generate-audio stop early
+      # and the deploy replaced the working site with an empty one.
+      - name: Check the generated data
+        run: |
+          for f in site/data/manifest.json site/data/lessons/_all.json site/data/books-manifest.json; do
+            [ -s "$f" ] || { echo "::error::$f is missing: not deploying"; exit 1; }
+          done
+          echo "$(ls site/data/lessons | wc -l) lesson files, $(du -sh site/audio | cut -f1) of audio"
+
       # Cache-busting: stamp the commit SHA into every page (<html data-build>, ?v= on CSS/JS) and
       # publish it as version.json, which site/js/build.js polls to reload stale pages on phones.
       - name: Stamp build version

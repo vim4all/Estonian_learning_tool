@@ -5,6 +5,21 @@ import { normalizeToMp3 } from "./audioConvert.ts";
 
 const TARTUNLP_ENDPOINT = "https://api.tartunlp.ai/text-to-speech/v2";
 const TARTUNLP_TIMEOUT_MS = 30_000;
+const EDGE_TIMEOUT_MS = 30_000;
+
+// A request that never answers must fail, not hang: with nothing else pending, Node would exit
+// with code 0, and the deploy would publish a site without its data.
+async function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: no answer in ${ms / 1000} s`)), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function synthesizeEspeak(text: string, voice: Extract<VoiceConfig, { engine: "espeak" }>): Promise<Buffer> {
   const wav = await text2wav(text, { voice: voice.voice });
@@ -13,7 +28,7 @@ async function synthesizeEspeak(text: string, voice: Extract<VoiceConfig, { engi
 
 async function synthesizeEdge(text: string, voice: Extract<VoiceConfig, { engine: "edge" }>): Promise<Buffer> {
   const tts = new EdgeTTS(text, voice.voice);
-  const result = await tts.synthesize();
+  const result = await withTimeout(tts.synthesize(), EDGE_TIMEOUT_MS, `edge-tts (${voice.voice})`);
   return Buffer.from(await result.audio.arrayBuffer());
 }
 
