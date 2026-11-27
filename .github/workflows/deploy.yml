@@ -27,6 +27,12 @@ jobs:
 
       - run: npm ci
 
+      # Microsoft's Edge voices are reached through the Python edge-tts client
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install edge-tts
+
       - run: npm run generate-audio
 
       # Never publish a site without its data: a TTS outage once made generate-audio stop early

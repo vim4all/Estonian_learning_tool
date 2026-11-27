@@ -1,5 +1,9 @@
 import text2wav from "text2wav";
-import { EdgeTTS } from "edge-tts-universal";
+import { execFile } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import type { VoiceConfig } from "./schema.ts";
 import { normalizeToMp3 } from "./audioConvert.ts";
 
@@ -26,10 +30,29 @@ async function synthesizeEspeak(text: string, voice: Extract<VoiceConfig, { engi
   return Buffer.from(wav);
 }
 
+// Microsoft's Edge voices through the Python edge-tts client (pip install edge-tts), which keeps
+// up with the endpoint's changes. The npm edge-tts-universal 1.4.0 lacks the v2 Sec-MS-GEC token
+// Microsoft started requiring in November 2026, and its requests just hang. EDGE_TTS overrides the
+// command (default "edge-tts").
+const run = promisify(execFile);
+
 async function synthesizeEdge(text: string, voice: Extract<VoiceConfig, { engine: "edge" }>): Promise<Buffer> {
-  const tts = new EdgeTTS(text, voice.voice);
-  const result = await withTimeout(tts.synthesize(), EDGE_TIMEOUT_MS, `edge-tts (${voice.voice})`);
-  return Buffer.from(await result.audio.arrayBuffer());
+  const dir = mkdtempSync(join(tmpdir(), "edge-tts-"));
+  const out = join(dir, "clip.mp3");
+  try {
+    await withTimeout(
+      run(process.env.EDGE_TTS || "edge-tts", [`--voice=${voice.voice}`, `--text=${text}`, `--write-media=${out}`], {
+        timeout: EDGE_TIMEOUT_MS,
+      }),
+      EDGE_TIMEOUT_MS + 5_000,
+      `edge-tts (${voice.voice})`
+    );
+    const audio = readFileSync(out);
+    if (audio.length === 0) throw new Error(`edge-tts (${voice.voice}) returned no audio`);
+    return audio;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 async function synthesizeTartuNlp(text: string, voice: Extract<VoiceConfig, { engine: "tartunlp" }>): Promise<Buffer> {

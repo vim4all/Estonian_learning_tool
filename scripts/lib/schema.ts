@@ -71,7 +71,7 @@ export const BookSchema = z.object({
 
 // "espeak" -> text2wav (self-contained WASM port of eSpeak-NG, fully offline, zero cost, but
 //             robotic — kept as a fallback for offline use, not the default for any language).
-// "edge" -> edge-tts-universal, Microsoft's free neural TTS (the engine behind Edge's Read Aloud
+// "edge" -> the Python edge-tts client (pip install edge-tts), Microsoft's free neural TTS (the engine behind Edge's Read Aloud
 //           and Azure Cognitive Services), reached over its unofficial-but-widely-used public
 //           WebSocket endpoint. No key, no signup — but not an officially documented API, so
 //           treat it like TartuNLP: no uptime guarantee, retried once on failure.
