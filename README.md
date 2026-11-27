@@ -1,5 +1,9 @@
 # EstLrn
 
+**▶ Try it: [vim4all.github.io/Estonian_learning_tool](https://vim4all.github.io/Estonian_learning_tool/)**, free, no signup, works on phones.
+
+![EstLrn's lesson view: an Estonian sentence with its English translation, word chips with IPA, and audio controls](docs/screenshot.webp)
+
 An Estonian learning tool for English or Ukrainian speakers, served as a plain static site with four modes. Every sentence and word gloss exists in English *and* Ukrainian; an **EN/UK** toggle in the header (persisted in the browser, applies across all four modes) switches which one pairs with Estonian everywhere on the site. Progress (spaced-repetition history, daily streak, playback speed) is tracked client-side in `localStorage` — no accounts, no backend, nothing leaves your browser.
 
 - **Lessons** (`index.html`) — short vocab-drilling sentence carousel, Estonian first then the native-language translation (both in text and in audio order), word chips with IPA, plus a 🔀 **Random** button to jump to an arbitrary sentence in the current lesson. A **Vocabulary** view toggle swaps the carousel for a paginated grid of every unique word in the current lesson — see a whole lesson's vocabulary (e.g. all the family-member words) at a glance instead of one sentence at a time. A 35-lesson A0→B1 course ships by default, in 7 units of 5:

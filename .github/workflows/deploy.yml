@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # The README, docs and license aren't part of the site: don't regenerate all the audio for them
+    paths-ignore: ["README.md", "docs/**", "LICENSE"]
   workflow_dispatch:
 
 permissions:
